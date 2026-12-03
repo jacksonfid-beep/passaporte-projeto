@@ -107,7 +107,7 @@ export default function Dashboard() {
         body: JSON.stringify({ project_id: projectId }),
       });
       const data = await res.json();
-      if (!res.ok) throw new Error(data.error || "Falha ao gerar passaporte");
+      if (!res.ok) throw new Error([data.error || "Falha ao gerar passaporte", data.detalhe, data.status ? `(status ${data.status})` : null].filter(Boolean).join(" — "));
       if (data.message) {
         setError(data.message); // ex: "nenhum evento novo"
       } else {
