@@ -27,6 +27,7 @@ export default function Dashboard() {
   const [noteProjectId, setNoteProjectId] = useState(null);
   const [noteMessage, setNoteMessage] = useState("");
   const [noteReasoning, setNoteReasoning] = useState("");
+  const [noteAuthor, setNoteAuthor] = useState("");
   const [savingNote, setSavingNote] = useState(false);
 
   const [processingDiffsId, setProcessingDiffsId] = useState(null);
@@ -172,12 +173,14 @@ export default function Dashboard() {
           project_id: projectId,
           message: noteMessage,
           reasoning: noteReasoning || null,
+          author: noteAuthor || null,
         }),
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || "Falha ao salvar nota");
       setNoteMessage("");
       setNoteReasoning("");
+      setNoteAuthor("");
       setNoteProjectId(null);
     } catch (e) {
       setError(e.message);
@@ -288,6 +291,12 @@ export default function Dashboard() {
 
               {noteProjectId === project.id && (
                 <div style={styles.noteBox}>
+                  <input
+                    style={styles.input}
+                    placeholder="IA ou pessoa que decidiu (ex: Claude, Gemini, Jackson)"
+                    value={noteAuthor}
+                    onChange={(e) => setNoteAuthor(e.target.value)}
+                  />
                   <textarea
                     style={styles.textarea}
                     placeholder="O que foi decidido? (ex: cliente pediu para trocar a paleta de cores)"
