@@ -5,13 +5,12 @@
 // manda pra IA resumir em linguagem neutra, e salva como nova versão.
 
 import { createClient } from "@supabase/supabase-js";
-import Anthropic from "@anthropic-ai/sdk";
+import { gerarTexto } from "../../../lib/ai";
 
 const supabase = createClient(
   process.env.SUPABASE_URL,
   process.env.SUPABASE_SERVICE_ROLE_KEY
 );
-const anthropic = new Anthropic({ apiKey: process.env.ANTHROPIC_API_KEY });
 
 const SYSTEM_PROMPT = `Você gera um "passaporte de projeto": um resumo em português,
 em linguagem natural, que qualquer assistente de IA (Claude, ChatGPT, V0, Lovable,
@@ -83,18 +82,12 @@ export default async function handler(req, res) {
       })
       .join("\n\n");
 
-    let response;
+    let rawText;
     try {
-      response = await anthropic.messages.create({
-        model: "claude-sonnet-4-5",
-        max_tokens: 2000,
+      rawText = await gerarTexto({
         system: SYSTEM_PROMPT,
-        messages: [
-          {
-            role: "user",
-            content: `Eventos do projeto desde o último passaporte:\n\n${eventsText}`,
-          },
-        ],
+        user: `Eventos do projeto desde o último passaporte:\n\n${eventsText}`,
+        maxTokens: 4000,
       });
     } catch (aiErr) {
       return res.status(502).json({
@@ -104,16 +97,11 @@ export default async function handler(req, res) {
       });
     }
 
-    const textBlock = response.content.find((b) => b.type === "text");
-    if (!textBlock) {
-      return res.status(502).json({ error: "IA não retornou texto", raw: JSON.stringify(response.content) });
-    }
-
     let parsed;
     try {
-      parsed = JSON.parse(textBlock.text.replace(/```json|```/g, "").trim());
+      parsed = JSON.parse(rawText.replace(/```json|```/g, "").trim());
     } catch (e) {
-      return res.status(502).json({ error: "IA retornou formato inválido", raw: textBlock.text });
+      return res.status(502).json({ error: "IA retornou formato inválido", raw: rawText });
     }
 
     const { data: saved, error: saveErr } = await supabase
